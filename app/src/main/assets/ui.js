@@ -5,7 +5,7 @@ const fmt=v=>Math.round(v).toLocaleString('ko-KR');
 function show(id){for(const s of['title','main','battle'])$('#'+s).hidden=s!==id}
 // 버튼: data-a="동작" 을 위임 처리
 let ACT={};
-function bind(el,map){el.onclick=e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;Sound.play('click');const[a,...p]=t.dataset.a.split(':');map[a]&&map[a](...p,t)}}
+function bind(el,map){el.onclick=e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;Sound.play('click');if(el.id==='top'||el.id==='panel')stopAuto();const[a,...p]=t.dataset.a.split(':');map[a]&&map[a](...p,t)}}
 function modal(html,map){$('#modal').hidden=false;$('#box').innerHTML=html;$('#box').scrollTop=0;bind($('#box'),{close:closeModal,...map})}
 function closeModal(){$('#modal').hidden=true}
 function alertBox(title,text,face,then){modal(`<h2>${title}</h2><div class="talk">${face?img(face):''}<div>${text}</div></div><div class="row"><button data-a="ok">확인</button></div>`,{ok:()=>{closeModal();then&&then()}})}
@@ -17,6 +17,7 @@ function peek(slot){try{return JSON.parse(localStorage.getItem(KEY+slot))}catch(
 function loadMenu(){const slots=['auto','1','2','3'];modal(`<h2>불러오기</h2>${slots.map(s=>{const d=peek(s);return`<div class="row" style="justify-content:space-between"><span>${s==='auto'?'자동 저장':'기록 '+s} · ${d?`${d.year}년 ${d.month}월 ${d.player}`:'비어 있음'}</span><button data-a="load:${s}" ${d?'':'disabled'}>불러오기</button></div>`}).join('')}<div class="row"><button class="sub" data-a="close">닫기</button></div>`,{load:s=>{S=peek(s);closeModal();enterMain()}})}
 // ───── 타이틀 ─────
 function title(){
+ stopAuto();
  show('title');closeModal();
  $('#title').innerHTML=`<h1>삼국 천하</h1><div class="heroes">${['유비','관우','장비','조조','손권','제갈량','여포'].map(n=>img(n)).join('')}</div><p>고전 역사 전략 · 일곱 시대의 천하쟁패</p><div class="menu">${SCENARIOS.map((s,i)=>[s,i]).sort((a,b)=>a[0].year-b[0].year).map(([s,i])=>`<button class="card" data-a="sc:${i}"><b>${s.year}년 ${s.name}</b><small>${s.desc}</small></button>`).join('')}</div><div class="row"><button data-a="load">이어하기 / 불러오기</button><button class="sub" data-a="help">게임 방법</button></div>`;
  bind($('#title'),{sc:pickFaction,load:loadMenu,help});
@@ -64,8 +65,8 @@ function zoom(f,cx,cy){const z=clamp(view.z*f,.4,1.8),k=z/view.z;view.x=cx-(cx-v
 // ───── 상단/패널 ─────
 function refresh(){
  const mine=citiesOf(S.player),sum=k=>mine.reduce((s,c)=>s+S.city[c][k],0);
- $('#top').innerHTML=`<b>${S.year}년 ${S.month}월</b><span>${S.player} · 성 ${mine.length}/46</span><span>金 ${fmt(sum('gold'))}</span><span>糧 ${fmt(sum('food'))}</span><span>兵 ${fmt(sum('troops'))}</span><span class="sp"></span><button class="sub" data-a="sound">${Sound.on?'🔊':'🔇'}</button><button class="sub" data-a="officers">장수</button><button class="sub" data-a="factions">세력</button><button class="sub" data-a="history">기록</button><button class="sub" data-a="menu">저장</button><button data-a="autoall">전체 내정</button><button data-a="next">다음 달 ▶</button>`;
- bind($('#top'),{sound:()=>{Sound.toggle();refresh()},officers:officerList,factions:factionList,history:()=>modal(`<h2>역사 기록</h2><div style="line-height:1.8">${S.log.join('<br>')}</div><div class="row"><button data-a="close">닫기</button></div>`),menu:saveMenu,next:endTurn,autoall:()=>{const out=citiesOf(S.player).flatMap(autoManage);refresh();toast(out.length?[`${out.length}건의 내정을 처리했습니다.`,...out.slice(-4)]:['행동할 장수가 없습니다.'])}});
+ $('#top').innerHTML=`<b>${S.year}년 ${S.month}월</b><span>${S.player} · 성 ${mine.length}/46</span><span>金 ${fmt(sum('gold'))}</span><span>糧 ${fmt(sum('food'))}</span><span>兵 ${fmt(sum('troops'))}</span><span class="sp"></span><button class="sub" data-a="sound">${Sound.on?'🔊':'🔇'}</button><button class="sub" data-a="officers">장수</button><button class="sub" data-a="factions">세력</button><button class="sub" data-a="history">기록</button><button class="sub" data-a="menu">저장</button><button data-a="autoall">전체 내정</button><button data-a="autorun">⏩ 자동</button><button data-a="next">다음 달 ▶</button>`;
+ bind($('#top'),{sound:()=>{Sound.toggle();refresh()},officers:officerList,factions:factionList,history:()=>modal(`<h2>역사 기록</h2><div style="line-height:1.8">${S.log.join('<br>')}</div><div class="row"><button data-a="close">닫기</button></div>`),menu:saveMenu,next:endTurn,autorun:autoMenu,autoall:()=>{const out=citiesOf(S.player).flatMap(autoManage);refresh();toast(out.length?[`${out.length}건의 내정을 처리했습니다.`,...out.slice(-4)]:['행동할 장수가 없습니다.'])}});
  panel();drawMap();
 }
 function toast(lines){const t=$('#toast');t.innerHTML=lines.slice(-6).map(l=>`<div>${l}</div>`).join('');clearTimeout(t.tm);t.tm=setTimeout(()=>t.innerHTML='',5000)}
@@ -132,23 +133,54 @@ function warDialog(cn,to){
  draw();
 }
 function autosave(){save('auto')}
+// ───── 자동 진행 ─────
+const AUTO={on:false,timer:null,speed:1,pause:true,attack:false,months:0};
+const SPEEDS=[['느리게',2500],['보통',1200],['빠르게',400]];
+function autoMenu(){
+ const opt=(k,label,desc)=>`<div class="row" style="justify-content:space-between"><span>${label}<br><small>${desc}</small></span><button class="${AUTO[k]?'':'sub'}" data-a="o:${k}">${AUTO[k]?'켜짐':'꺼짐'}</button></div>`;
+ modal(`<h2>자동 진행</h2><p>내정을 자동으로 처리하며 달을 넘깁니다. 지도 위쪽의 <b>■ 멈춤</b>을 누르면 언제든 멈춥니다.</p>${opt('pause','위급하면 멈춤','적이 쳐들어오면 멈추고 직접 지휘합니다. 끄면 수비 전투도 자동 처리합니다.')}${opt('attack','자동 출정','유리할 때 아군이 스스로 공격하고 병력을 전선으로 옮깁니다.')}<div class="row"><span>속도</span>${SPEEDS.map((s,i)=>`<button class="${i===AUTO.speed?'':'sub'}" data-a="v:${i}">${s[0]}</button>`).join('')}</div><div class="row"><button class="sub" data-a="close">취소</button><button data-a="start">▶ 시작</button></div>`,
+  {o:k=>{AUTO[k]=!AUTO[k];autoMenu()},v:i=>{AUTO.speed=+i;autoMenu()},start:()=>{closeModal();startAuto()}});
+}
+function startAuto(){AUTO.on=true;AUTO.months=0;autoBar();AUTO.timer=setTimeout(autoTick,600)}
+function stopAuto(reason){
+ if(!AUTO.on)return false;AUTO.on=false;clearTimeout(AUTO.timer);autoBar();
+ toast([reason||`자동 진행을 멈췄습니다. (${AUTO.months}개월 진행)`]);return true;
+}
+function autoBar(){
+ const el=$('#autobar');el.hidden=!AUTO.on;if(!AUTO.on)return;
+ el.innerHTML=`<span>⏩ 자동 진행 <b>${AUTO.months}</b>개월</span><button class="sub" data-a="speed">${SPEEDS[AUTO.speed][0]}</button><button data-a="stop">■ 멈춤</button>`;
+ bind(el,{stop:()=>stopAuto(),speed:()=>{AUTO.speed=(AUTO.speed+1)%3;clearTimeout(AUTO.timer);AUTO.timer=setTimeout(autoTick,SPEEDS[AUTO.speed][1]);autoBar()}});
+}
+function autoTick(){
+ if(!AUTO.on)return;
+ // 창이 열려 있으면 닫힐 때까지 기다린다
+ if(!$('#modal').hidden){AUTO.timer=setTimeout(autoTick,500);return}
+ if(AUTO.attack){aiTurn(S.player);const end=checkEnd();if(end){stopAuto();return ending(end)}}
+ else citiesOf(S.player).forEach(autoManage);
+ AUTO.months++;endTurn();
+ if(AUTO.on){autoBar();AUTO.timer=setTimeout(autoTick,SPEEDS[AUTO.speed][1])}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAuto()});
 // ───── 턴 진행 ─────
 function endTurn(){
- Sound.play('drum');
+ if(!AUTO.on)Sound.play('drum');
  const queue=Object.keys(S.fac).filter(f=>f!==S.player).sort(()=>Math.random()-.5);
  const news=S.log.length?S.log[0]:'';
  const nextFaction=()=>{
   while(queue.length){const f=queue.shift(),p=aiTurn(f);if(p.length){const b=p[0];
+    if(AUTO.on&&!AUTO.pause){applyBattleAuto(b);if(checkEnd()==='lose'){stopAuto();return ending('lose')}continue}
+    stopAuto('적이 쳐들어와 자동 진행을 멈췄습니다.');
     Sound.play('horn');return alertBox('⚠ 적군 내습!',`${b.atk}군이 ${b.from}에서 <b>${b.to}</b>(으)로 쳐들어옵니다!<br>적 ${fmt(b.att.reduce((s,u)=>s+u.troops,0))} vs 아군 ${fmt(b.dfn.reduce((s,u)=>s+u.troops,0))}`,b.att[0].off,()=>startBattle(b,'def',()=>{if(checkEnd()==='lose')return ending('lose');nextFaction()}))}}
   const ev=monthEnd(),i=S.log.indexOf(news),fresh=S.log.slice(0,i<0?6:i).reverse();
   if(!S.city[selected]||S.city[selected].owner!==S.player)selected=citiesOf(S.player)[0]||selected;
   const end=checkEnd();if(end)return ending(end);
   refresh();autosave();
-  if(ev.length)alertBox(`${S.year}년 ${S.month}월 소식`,ev.join('<br>'));else toast(fresh.length?fresh:[`${S.year}년 ${S.month}월이 되었습니다.`]);
+  if(ev.length&&!AUTO.on)alertBox(`${S.year}년 ${S.month}월 소식`,ev.join('<br>'));else toast(ev.length?ev:fresh.length?fresh:[`${S.year}년 ${S.month}월이 되었습니다.`]);
  };
  nextFaction();
 }
 function ending(kind){
+ stopAuto();
  show('main');const r=S.fac[S.player]?S.fac[S.player].ruler:null;
  modal(`<h2>${kind==='unify'?'🏯 천하 통일':'패망'}</h2><div class="talk">${r?img(r,120):''}<div>${kind==='unify'?`${S.year}년, ${r}은(는) 마침내 천하를 하나로 만들었습니다. 오랜 난세가 끝나고 백성들은 태평성대를 노래합니다.`:`${S.year}년, ${S.player}의 깃발이 꺾였습니다. 그러나 역사는 다시 도전하는 자의 것입니다.`}</div></div><div class="row"><button data-a="t">타이틀로</button></div>`,{t:title});
 }
@@ -283,5 +315,5 @@ function finish(){
 }
 $('#field').onpointerup=fieldTap;initMapInput();
 window.addEventListener('resize',()=>{resize();if(!$('#main').hidden)drawMap();if(!$('#battle').hidden&&BS)drawBattle()});
-window.onBack=()=>{if(!$('#modal').hidden){const c=$('#box [data-a=close]');if(c){closeModal();return true}return true}if(!$('#main').hidden){saveMenu();return true}if(!$('#battle').hidden)return true;return false};
+window.onBack=()=>{if(stopAuto())return true;if(!$('#modal').hidden){const c=$('#box [data-a=close]');if(c){closeModal();return true}return true}if(!$('#main').hidden){saveMenu();return true}if(!$('#battle').hidden)return true;return false};
 title();
