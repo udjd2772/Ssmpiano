@@ -2,14 +2,15 @@
 <canvas id="view"></canvas>
 <div id="hud" hidden>
  <canvas id="gauges"></canvas><div id="msg"></div><div id="flash"></div>
- <div id="topbtns"><button data-a="pause">Ⅱ</button><button data-a="view">시점</button><button data-a="map">지도</button><button data-a="ap">자동조종</button></div>
+ <div id="topbtns"><button data-a="pause">Ⅱ</button><button data-a="view">시점</button><button data-a="map">지도</button><button data-a="ap">자동조종</button><button data-a="appr">자동착륙</button></div>
+ <div id="appanel" hidden></div>
  <div id="thr"><i></i><span>출력</span></div>
- <div id="sys"><button data-a="brake">브레이크</button><button data-a="flaps">플랩</button><button data-a="gear">바퀴</button><button data-a="spoiler">스포일러</button></div>
+ <div id="sys"><button data-a="start">시동</button><button data-a="brake">브레이크</button><button data-a="gear">바퀴</button><button data-a="fup">플랩▲</button><button data-a="fdn">플랩▼</button><button data-a="spoiler">스포일러</button><button data-a="reverse">역추진</button><button data-a="antiice">제빙</button><button data-a="trimu">트림↑</button><button data-a="trimd">트림↓</button></div>
  <div id="rud"><i></i><span>◀ 러더 ▶</span></div>
  <div id="stickbase"><div id="stick"></div></div>
 </div>
 <div id="menu"></div>
 <div id="pausem" class="modal" hidden><div class="box"><h2>일시 정지</h2><div class="row"><button data-a="resume">계속</button><button data-a="retry">다시 시작</button><button data-a="sound">소리 켜짐</button><button data-a="recal">기울기 기준 다시 잡기</button><button data-a="menu">메뉴</button></div></div></div>
 <div id="result" class="modal" hidden><div class="box"></div></div>
-<script src="gl.js"></script><script src="world.js"></script><script src="render.js"></script><script src="flight.js"></script><script src="sound.js"></script><script src="game.js"></script><script src="ui.js"></script>
+<script src="gl.js"></script><script src="world.js"></script><script src="weather.js"></script><script src="aircraft.js"></script><script src="models.js"></script><script src="render.js"></script><script src="flight.js"></script><script src="sound.js"></script><script src="game.js"></script><script src="ui.js"></script>
 </body></html>
