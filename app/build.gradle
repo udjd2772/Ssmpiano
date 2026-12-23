@@ -2,6 +2,11 @@ plugins { id "com.android.application" }
 android {
     namespace "com.samguk.chunha"
     compileSdk 35
+    signingConfigs {
+        debug {
+            if (System.getenv("DEBUG_KEYSTORE")) storeFile file(System.getenv("DEBUG_KEYSTORE"))
+        }
+    }
     defaultConfig {
         applicationId "com.samguk.chunha"
         minSdk 24
