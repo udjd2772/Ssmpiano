@@ -1,0 +1,17 @@
+plugins { id "com.android.application" }
+android {
+    namespace "com.skyflight.sim"
+    compileSdk 35
+    signingConfigs {
+        debug {
+            if (System.getenv("DEBUG_KEYSTORE")) storeFile file(System.getenv("DEBUG_KEYSTORE"))
+        }
+    }
+    defaultConfig {
+        applicationId "com.skyflight.sim"
+        minSdk 24
+        targetSdk 34
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer)
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+}

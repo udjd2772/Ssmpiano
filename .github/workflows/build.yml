@@ -1,0 +1,37 @@
+name: Build APK
+on:
+  push:
+    branches: [flight]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      # 같은 테스트 서명 키를 계속 써야 앱을 지우지 않고 업데이트할 수 있다
+      - uses: actions/cache@v4
+        with:
+          path: ~/signing
+          key: flight-keystore-v1
+      - run: |
+          mkdir -p ~/signing
+          [ -f ~/signing/debug.keystore ] || keytool -genkeypair -keystore ~/signing/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "DEBUG_KEYSTORE=$HOME/signing/debug.keystore" >> "$GITHUB_ENV"
+      - run: gradle assembleDebug --no-daemon
+      - run: |
+          cp app/build/outputs/apk/debug/app-debug.apk sky-isles.apk
+          sha256sum sky-isles.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sky-isles-apk
+          path: |
+            sky-isles.apk
+            SHA256SUMS.txt
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "flight-v1.0.${{ github.run_number }}" sky-isles.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest=false --title "창공 v1.0.${{ github.run_number }}" --notes "Android APK (debug 서명)"
