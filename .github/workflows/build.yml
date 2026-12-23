@@ -1,0 +1,28 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: gradle assembleDebug --no-daemon
+      - run: |
+          cp app/build/outputs/apk/debug/app-debug.apk samguk-chunha.apk
+          sha256sum samguk-chunha.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samguk-chunha-apk
+          path: |
+            samguk-chunha.apk
+            SHA256SUMS.txt
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "v1.0.${{ github.run_number }}" samguk-chunha.apk SHA256SUMS.txt --title "삼국 천하 v1.0.${{ github.run_number }}" --notes "Android APK (debug 서명)"
