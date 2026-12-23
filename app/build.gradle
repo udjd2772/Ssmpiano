@@ -6,7 +6,7 @@ android {
         applicationId "com.samguk.chunha"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer)
+        versionName "1.1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
 }

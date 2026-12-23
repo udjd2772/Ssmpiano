@@ -17,7 +17,7 @@ function create(b){
  for(const[x,y]of[[9,3],[9,4],[9,5],[10,2],[10,6],[10,3],[10,5],[11,4],[11,3],[11,5]])map[y][x]='c';
  map[4][11]='k';
  for(let y=0;y<H;y++)for(const x of[0,1])if(map[y][x]!=='p')map[y][x]='p';
- const st={b,map,units:[],day:1,turn:'att',win:null,slain:[],msgs:[],weather:'맑음',food:b.food};
+ const st={b,map,units:[],day:1,turn:'att',win:null,slain:[],msgs:[],fx:[],weather:'맑음',food:b.food};
  const ap=[[1,4],[1,2],[1,6],[0,3],[0,5],[0,1]],dp=[[11,4],[9,4],[10,2],[10,6],[9,3],[9,5]];
  const add=(list,side,pos)=>list.slice(0,6).forEach((u,i)=>st.units.push({...u,max:u.troops,side,x:pos[i][0],y:pos[i][1],morale:clamp(60+Math.round(u.train/4)+(u.off&&S.fac[side==='att'?b.atk:b.def]&&hasSkill(S.fac[side==='att'?b.atk:b.def].ruler,'인덕')?10:0),0,100),done:false,moved:false,conf:0,src:u}));
  add(b.att,'att',ap);add(b.dfn,'def',dp);
@@ -44,8 +44,9 @@ function power(st,u,atk){
 }
 const ADV={cav:'arc',arc:'inf',inf:'cav'};
 function damage(st,a,d,rnd){const adv=ADV[a.type]===d.type?1.25:ADV[d.type]===a.type?.85:1;return Math.round(17*Math.sqrt(a.troops)*power(st,a,true)/power(st,d,false)*adv*(rnd?.85+Math.random()*.3:1))}
-function hurt(st,u,d){d=Math.min(Math.round(d),Math.round(u.troops));u.troops-=d;u.morale=Math.max(10,u.morale-Math.round(d/u.max*40));if(u.troops<u.max*.05){u.troops=0;st.msgs.push(`${nm(u)} 부대 궤멸!`)}return d}
+function hurt(st,u,d){d=Math.min(Math.round(d),Math.round(u.troops));u.troops-=d;st.fx.push({t:'dmg',x:u.x,y:u.y,v:d,dead:u.troops<u.max*.05});u.morale=Math.max(10,u.morale-Math.round(d/u.max*40));if(u.troops<u.max*.05){u.troops=0;st.msgs.push(`${nm(u)} 부대 궤멸!`)}return d}
 function attack(st,a,d){
+ st.fx.push({t:a.type==='arc'?'arrow':'clash',a:[a.x,a.y],d:[d.x,d.y]});
  const dmg=hurt(st,d,damage(st,a,d,true));let m=`${nm(a)}의 공격! ${nm(d)} -${dmg}`;
  if(d.troops>0&&!d.conf&&dist(a,d)<=range(st,d)){const c=hurt(st,a,damage(st,d,a,true)*.55);m+=` / 반격 -${c}`}
  a.done=true;st.msgs.push(m);check(st);
@@ -59,17 +60,18 @@ function plotChance(st,a,d,k){
 }
 function plot(st,a,d,k){
  a.done=true;
- if(k==='cheer'){const v=Math.round(8+ab(a,4)/6);alive(st,a.side).filter(u=>dist(a,u)<=1).forEach(u=>{u.morale=Math.min(100,u.morale+v);u.conf=0});st.msgs.push(`${nm(a)}의 격려! 주변 아군 사기 +${v}`);return}
- if(Math.random()>plotChance(st,a,d,k)){st.msgs.push(`${nm(a)}의 ${PLOTS[k].n} 실패!`);return}
- if(k==='fire'){let v=300+ab(a,2)*14;if(sk(a,'화신'))v*=1.6;if(sk(a,'연환'))v*=1.4;if(st.map[d.y][d.x]==='f')v*=1.4;if(st.weather==='강풍')v*=1.3;const x=hurt(st,d,v);d.morale=Math.max(10,d.morale-12);st.msgs.push(`🔥 ${nm(a)}의 화공! ${nm(d)} -${x}`)}
- else{d.conf=2;st.msgs.push(`${nm(d)} 부대가 혼란에 빠졌습니다!`)}
+ if(k==='cheer'){const v=Math.round(8+ab(a,4)/6);alive(st,a.side).filter(u=>dist(a,u)<=1).forEach(u=>{u.morale=Math.min(100,u.morale+v);u.conf=0});st.fx.push({t:'cheer',x:a.x,y:a.y});st.msgs.push(`${nm(a)}의 격려! 주변 아군 사기 +${v}`);return}
+ if(Math.random()>plotChance(st,a,d,k)){st.fx.push({t:'fail',x:d.x,y:d.y});st.msgs.push(`${nm(a)}의 ${PLOTS[k].n} 실패!`);return}
+ if(k==='fire'){st.fx.push({t:'fire',x:d.x,y:d.y});let v=300+ab(a,2)*14;if(sk(a,'화신'))v*=1.6;if(sk(a,'연환'))v*=1.4;if(st.map[d.y][d.x]==='f')v*=1.4;if(st.weather==='강풍')v*=1.3;const x=hurt(st,d,v);d.morale=Math.max(10,d.morale-12);st.msgs.push(`🔥 ${nm(a)}의 화공! ${nm(d)} -${x}`)}
+ else{d.conf=2;st.fx.push({t:'confuse',x:d.x,y:d.y});st.msgs.push(`${nm(d)} 부대가 혼란에 빠졌습니다!`)}
  check(st);
 }
 function duel(st,a,d){
  a.done=true;if(!a.off||!d.off)return;
  const pw=u=>ab(u,1)*(sk(u,'무쌍')?1.15:sk(u,'신장')||sk(u,'창신')||sk(u,'호위')?1.07:1);
  if(pw(a)-pw(d)>12&&Math.random()<.7){st.msgs.push(`${nm(d)}: "상대할 가치도 없다!" (일기토 거절, 사기 -10)`);d.morale=Math.max(10,d.morale-10);return}
- let ha=100,hd=100,i=0;while(ha>0&&hd>0&&i++<30){const x=pw(a)+Math.random()*40,y=pw(d)+Math.random()*40;if(x>y)hd-=8+(x-y)/3;else ha-=8+(y-x)/3}
+ let ha=100,hd=100,i=0;const rounds=[];while(ha>0&&hd>0&&i++<30){const x=pw(a)+Math.random()*40,y=pw(d)+Math.random()*40;if(x>y)hd-=8+(x-y)/3;else ha-=8+(y-x)/3;rounds.push([Math.max(0,ha),Math.max(0,hd)])}
+ st.fx.push({t:'duel',a:a.off,d:d.off,rounds,win:ha>0&&hd>0?null:hd<=0?a.off:d.off});
  if(ha>0&&hd>0){st.msgs.push(`⚔ ${a.off} vs ${d.off}: ${i}합을 겨뤘으나 승부를 내지 못했습니다.`);return}
  const [win,lose]=hd<=0?[a,d]:[d,a];
  st.msgs.push(`⚔ ${a.off} vs ${d.off}: ${i}합 끝에 ${win.off}의 승리!`);
@@ -81,7 +83,7 @@ function check(st){
  if(st.win)return;
  if(!alive(st,'att').length)st.win='def';else if(!alive(st,'def').length)st.win='att';
 }
-function moveUnit(st,u,x,y){u.x=x;u.y=y;u.moved=true}
+function moveUnit(st,u,x,y){if(u.x!==x||u.y!==y)st.fx.push({t:'move',u,from:[u.x,u.y],to:[x,y]});u.x=x;u.y=y;u.moved=true}
 function aiUnit(st,u){
  if(u.done||u.troops<=0||st.win)return;
  if(u.conf){u.done=true;return}

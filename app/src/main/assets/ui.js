@@ -5,7 +5,7 @@ const fmt=v=>Math.round(v).toLocaleString('ko-KR');
 function show(id){for(const s of['title','main','battle'])$('#'+s).hidden=s!==id}
 // 버튼: data-a="동작" 을 위임 처리
 let ACT={};
-function bind(el,map){el.onclick=e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;const[a,...p]=t.dataset.a.split(':');map[a]&&map[a](...p,t)}}
+function bind(el,map){el.onclick=e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;Sound.play('click');const[a,...p]=t.dataset.a.split(':');map[a]&&map[a](...p,t)}}
 function modal(html,map){$('#modal').hidden=false;$('#box').innerHTML=html;$('#box').scrollTop=0;bind($('#box'),{close:closeModal,...map})}
 function closeModal(){$('#modal').hidden=true}
 function alertBox(title,text,face,then){modal(`<h2>${title}</h2><div class="talk">${face?img(face):''}<div>${text}</div></div><div class="row"><button data-a="ok">확인</button></div>`,{ok:()=>{closeModal();then&&then()}})}
@@ -18,7 +18,7 @@ function loadMenu(){const slots=['auto','1','2','3'];modal(`<h2>불러오기</h2
 // ───── 타이틀 ─────
 function title(){
  show('title');closeModal();
- $('#title').innerHTML=`<h1>삼국 천하</h1><div class="heroes">${['유비','관우','장비','조조','손권','제갈량','여포'].map(n=>img(n)).join('')}</div><p>고전 역사 전략 · 다섯 시대의 천하쟁패</p><div class="menu">${SCENARIOS.map((s,i)=>`<button class="card" data-a="sc:${i}"><b>${s.year}년 ${s.name}</b><small>${s.desc}</small></button>`).join('')}</div><div class="row"><button data-a="load">이어하기 / 불러오기</button><button class="sub" data-a="help">게임 방법</button></div>`;
+ $('#title').innerHTML=`<h1>삼국 천하</h1><div class="heroes">${['유비','관우','장비','조조','손권','제갈량','여포'].map(n=>img(n)).join('')}</div><p>고전 역사 전략 · 일곱 시대의 천하쟁패</p><div class="menu">${SCENARIOS.map((s,i)=>[s,i]).sort((a,b)=>a[0].year-b[0].year).map(([s,i])=>`<button class="card" data-a="sc:${i}"><b>${s.year}년 ${s.name}</b><small>${s.desc}</small></button>`).join('')}</div><div class="row"><button data-a="load">이어하기 / 불러오기</button><button class="sub" data-a="help">게임 방법</button></div>`;
  bind($('#title'),{sc:pickFaction,load:loadMenu,help});
 }
 function help(){modal(`<h2>게임 방법</h2><div style="line-height:1.9">· 목표: 46개 성을 모두 차지해 천하를 통일합니다.<br>· 지도에서 <b>내 성</b>을 누르면 명령을 내릴 수 있습니다. 장수 한 명은 한 달에 한 번 행동합니다.<br>· <b>자동 내정</b>은 남은 장수에게 일을 알아서 맡깁니다. <b>전체 내정</b>은 모든 성에 적용합니다.<br>· 군량은 매달 소비되며 7월에 크게 수확합니다.<br>· 인접한 성만 공격할 수 있습니다. 전투에서는 <b>본성(★)을 점령</b>하거나 적을 전멸시키면 승리하며, 20일을 버티면 수비측이 이깁니다.<br>· 병종: 기병▶궁병▶보병▶기병 순으로 강합니다. 화공은 숲·강풍에 강하고 비에는 불가합니다.</div><div class="row"><button data-a="close">닫기</button></div>`)}
@@ -64,8 +64,8 @@ function zoom(f,cx,cy){const z=clamp(view.z*f,.4,1.8),k=z/view.z;view.x=cx-(cx-v
 // ───── 상단/패널 ─────
 function refresh(){
  const mine=citiesOf(S.player),sum=k=>mine.reduce((s,c)=>s+S.city[c][k],0);
- $('#top').innerHTML=`<b>${S.year}년 ${S.month}월</b><span>${S.player} · 성 ${mine.length}/46</span><span>金 ${fmt(sum('gold'))}</span><span>糧 ${fmt(sum('food'))}</span><span>兵 ${fmt(sum('troops'))}</span><span class="sp"></span><button class="sub" data-a="officers">장수</button><button class="sub" data-a="factions">세력</button><button class="sub" data-a="history">기록</button><button class="sub" data-a="menu">저장</button><button data-a="autoall">전체 내정</button><button data-a="next">다음 달 ▶</button>`;
- bind($('#top'),{officers:officerList,factions:factionList,history:()=>modal(`<h2>역사 기록</h2><div style="line-height:1.8">${S.log.join('<br>')}</div><div class="row"><button data-a="close">닫기</button></div>`),menu:saveMenu,next:endTurn,autoall:()=>{const out=citiesOf(S.player).flatMap(autoManage);refresh();toast(out.length?[`${out.length}건의 내정을 처리했습니다.`,...out.slice(-4)]:['행동할 장수가 없습니다.'])}});
+ $('#top').innerHTML=`<b>${S.year}년 ${S.month}월</b><span>${S.player} · 성 ${mine.length}/46</span><span>金 ${fmt(sum('gold'))}</span><span>糧 ${fmt(sum('food'))}</span><span>兵 ${fmt(sum('troops'))}</span><span class="sp"></span><button class="sub" data-a="sound">${Sound.on?'🔊':'🔇'}</button><button class="sub" data-a="officers">장수</button><button class="sub" data-a="factions">세력</button><button class="sub" data-a="history">기록</button><button class="sub" data-a="menu">저장</button><button data-a="autoall">전체 내정</button><button data-a="next">다음 달 ▶</button>`;
+ bind($('#top'),{sound:()=>{Sound.toggle();refresh()},officers:officerList,factions:factionList,history:()=>modal(`<h2>역사 기록</h2><div style="line-height:1.8">${S.log.join('<br>')}</div><div class="row"><button data-a="close">닫기</button></div>`),menu:saveMenu,next:endTurn,autoall:()=>{const out=citiesOf(S.player).flatMap(autoManage);refresh();toast(out.length?[`${out.length}건의 내정을 처리했습니다.`,...out.slice(-4)]:['행동할 장수가 없습니다.'])}});
  panel();drawMap();
 }
 function toast(lines){const t=$('#toast');t.innerHTML=lines.slice(-6).map(l=>`<div>${l}</div>`).join('');clearTimeout(t.tm);t.tm=setTimeout(()=>t.innerHTML='',5000)}
@@ -77,7 +77,7 @@ function panel(){
  h+=`<h3>장수 ${offs.length}명</h3><div class="faces">${offs.map(n=>`<div class="face ${S.off[n].acted?'done':''}" data-a="info:${n}">${img(n)}${n}</div>`).join('')||'없음'}</div>`;
  P.innerHTML=h;
  const need=fn=>(...a)=>{if(!offsIn(cn,S.player).some(n=>!S.off[n].acted))return alertBox('알림','이번 달에 행동할 수 있는 장수가 없습니다.');fn(...a)};
- const done=r=>{refresh();toast([r.msg])};
+ const done=r=>{refresh();toast([r.msg]);Sound.play(r.ok?'coin':'fail')};
  const free=()=>offsIn(cn,S.player).filter(n=>!S.off[n].acted);
  bind(P,{info:officerInfo,
   dev:need(k=>pickOfficer(DEV[k].label,free(),DEV[k].st,n=>done(doDevelop(cn,k,n)))),
@@ -134,11 +134,12 @@ function warDialog(cn,to){
 function autosave(){save('auto')}
 // ───── 턴 진행 ─────
 function endTurn(){
+ Sound.play('drum');
  const queue=Object.keys(S.fac).filter(f=>f!==S.player).sort(()=>Math.random()-.5);
  const news=S.log.length?S.log[0]:'';
  const nextFaction=()=>{
   while(queue.length){const f=queue.shift(),p=aiTurn(f);if(p.length){const b=p[0];
-    return alertBox('⚠ 적군 내습!',`${b.atk}군이 ${b.from}에서 <b>${b.to}</b>(으)로 쳐들어옵니다!<br>적 ${fmt(b.att.reduce((s,u)=>s+u.troops,0))} vs 아군 ${fmt(b.dfn.reduce((s,u)=>s+u.troops,0))}`,b.att[0].off,()=>startBattle(b,'def',()=>{if(checkEnd()==='lose')return ending('lose');nextFaction()}))}}
+    Sound.play('horn');return alertBox('⚠ 적군 내습!',`${b.atk}군이 ${b.from}에서 <b>${b.to}</b>(으)로 쳐들어옵니다!<br>적 ${fmt(b.att.reduce((s,u)=>s+u.troops,0))} vs 아군 ${fmt(b.dfn.reduce((s,u)=>s+u.troops,0))}`,b.att[0].off,()=>startBattle(b,'def',()=>{if(checkEnd()==='lose')return ending('lose');nextFaction()}))}}
   const ev=monthEnd(),i=S.log.indexOf(news),fresh=S.log.slice(0,i<0?6:i).reverse();
   if(!S.city[selected]||S.city[selected].owner!==S.player)selected=citiesOf(S.player)[0]||selected;
   const end=checkEnd();if(end)return ending(end);
@@ -155,7 +156,7 @@ function ending(kind){
 let BS=null;
 function startBattle(b,side,after){
  const st=Battle.create(b);BS={st,b,side,after,sel:null,mode:null,auto:false,timer:null};
- show('battle');resize();
+ show('battle');resize();Sound.play('horn');
  if(side==='def')enemyPhase();else drawBattle();
 }
 const HS=()=>{const c=$('#field');return Math.min(c.clientWidth/(Battle.W+.6)/Math.sqrt(3),c.clientHeight/(Battle.H*1.5+.6))};
@@ -177,37 +178,85 @@ function drawBattle(){
   if(t==='k'){g.fillStyle='#8a1f14';g.font=`${s}px serif`;g.textAlign='center';g.fillText('★',px,py+s*.35)}
   if(reach.some(v=>v[0]===x&&v[1]===y)){hex(px,py,s*.9);g.fillStyle='rgba(255,250,190,.4)';g.fill()}
  }
- for(const u of Battle.alive(st)){const[px,py]=hexXY(u.x,u.y),F=S.fac[u.side==='att'?BS.b.atk:BS.b.def],mine=u.side===BS.side;
-  g.globalAlpha=u.done&&u.side===st.turn?.6:1;
+ const an=BS.anim;
+ for(const u of Battle.alive(st)){let[px,py]=hexXY(u.x,u.y);
+  if(an){const mv=an.list.findIndex((f,i)=>i>=an.i&&f.t==='move'&&f.u===u);if(mv>=0){const f=an.list[mv],A=hexXY(...f.from),B=hexXY(...f.to),p=mv===an.i?an.p:0;px=A[0]+(B[0]-A[0])*p;py=A[1]+(B[1]-A[1])*p-Math.abs(Math.sin(p*Math.PI*3))*s*.12}
+   const cur=an.list[an.i];if(cur&&cur.t==='clash'&&cur.a[0]===u.x&&cur.a[1]===u.y){const B=hexXY(...cur.d),k=Math.sin(an.p*Math.PI)*.45;px+=(B[0]-px)*k;py+=(B[1]-py)*k}
+   if(cur&&cur.t==='dmg'&&cur.x===u.x&&cur.y===u.y)px+=Math.sin(an.p*38)*s*.1*(1-an.p)}
+  const F=S.fac[u.side==='att'?BS.b.atk:BS.b.def],mine=u.side===BS.side;
+  g.globalAlpha=u.done&&u.side===st.turn&&!an?.6:1;
   hex(px,py,s*.84);g.fillStyle=F?F.color:'#777';g.fill();g.lineWidth=u===sel?4:2;g.strokeStyle=u===sel?'#fff':mine?'#ffe27a':'#d1281c';g.stroke();
   if(u.off){let im=BS.imgs||(BS.imgs={});if(!im[u.off]){im[u.off]=new Image();im[u.off].onload=()=>BS&&drawBattle();im[u.off].src=portrait(u.off,OFFICERS[u.off].st)}if(im[u.off].complete)g.drawImage(im[u.off],px-s*.45,py-s*.68,s*.9,s*1.08)}
   g.fillStyle='#000c';g.fillRect(px-s*.66,py+s*.25,s*1.32,s*.42);g.fillStyle='#fff';g.font=`bold ${Math.max(9,s*.34)}px sans-serif`;g.textAlign='center';g.fillText(`${Battle.TYPE[u.type].i} ${Math.round(u.troops)}`,px,py+s*.57);
   if(u.conf){g.font=`${s*.6}px sans-serif`;g.fillText('💫',px+s*.5,py-s*.4)}
   g.globalAlpha=1;
+  g.fillStyle='#000a';g.fillRect(px-s*.55,py-s*.92,s*1.1,s*.13);g.fillStyle=u.morale>60?'#7ee06a':u.morale>35?'#f0c040':'#f05040';g.fillRect(px-s*.55,py-s*.92,s*1.1*u.morale/100,s*.13);
   if(BS.mode&&sel&&u.side!==sel.side&&Battle.dist(sel,u)<=Battle.PLOTS[BS.mode].rg){hex(px,py,s*.95);g.strokeStyle='#ff3020';g.lineWidth=4;g.stroke()}
   else if(!BS.mode&&sel&&!sel.done&&u.side!==sel.side&&Battle.dist(sel,u)<=Battle.range(st,sel)){g.font=`${s*.55}px sans-serif`;g.fillText('⚔',px+s*.55,py-s*.35)}
  }
- sidePanel();
+ if(st.weather==='비'){g.strokeStyle='rgba(190,215,255,.45)';g.lineWidth=1;const t=performance.now()/4;for(let i=0;i<90;i++){const x=(i*97)%cv.clientWidth,y=(i*53+t)%cv.clientHeight;g.beginPath();g.moveTo(x,y);g.lineTo(x-4,y+11);g.stroke()}}
+ if(st.weather==='강풍'){g.strokeStyle='rgba(255,255,220,.35)';g.lineWidth=2;const t=performance.now()/3;for(let i=0;i<22;i++){const x=(i*131+t)%cv.clientWidth,y=(i*67)%cv.clientHeight;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+20,y-5,x+42,y);g.stroke()}}
+ if(an)drawFx(g,s,an.list[an.i],an.p);
+ else sidePanel();
+}
+function drawFx(g,s,f,p){
+ if(!f)return;g.save();g.textAlign='center';
+ const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
+ if(f.t==='dmg'){const[x,y]=hexXY(f.x,f.y);g.globalAlpha=Math.min(1,2-p*2);g.font=`bold ${s*(.75+.3*Math.max(0,.3-p))}px sans-serif`;g.lineWidth=4;g.strokeStyle='#300';g.strokeText('-'+f.v,x,y-s*p);g.fillStyle='#ffe25a';g.fillText('-'+f.v,x,y-s*p);if(f.dead){g.font=`bold ${s}px serif`;g.strokeText('潰',x,y+s*.3);g.fillStyle='#ff5040';g.fillText('潰',x,y+s*.3)}}
+ if(f.t==='clash'){const A=hexXY(...f.a),B=hexXY(...f.d),x=(A[0]+B[0])/2,y=(A[1]+B[1])/2;if(p>.3){const k=(p-.3)/.7;g.globalAlpha=1-k;g.strokeStyle='#fff';g.lineWidth=3;for(let i=0;i<8;i++){const a=i*Math.PI/4+.3;g.beginPath();g.moveTo(x+Math.cos(a)*s*.2,y+Math.sin(a)*s*.2);g.lineTo(x+Math.cos(a)*s*(.4+k),y+Math.sin(a)*s*(.4+k));g.stroke()}g.strokeStyle='#ffd24a';g.lineWidth=5;g.beginPath();g.arc(B[0],B[1],s*.7,-2+k*3,-.6+k*3);g.stroke()}}
+ if(f.t==='arrow'){const A=hexXY(...f.a),B=hexXY(...f.d);g.strokeStyle='#2a1808';g.lineWidth=2;for(let i=0;i<7;i++){const q=clamp(p*1.5-i*.07,0,1);if(q<=0||q>=1)continue;const at=v=>[A[0]+(B[0]-A[0])*v+(i-3)*s*.1,A[1]+(B[1]-A[1])*v-Math.sin(v*Math.PI)*s*1.4+(i%3)*s*.12];const a=at(q),b=at(Math.max(0,q-.08));g.beginPath();g.moveTo(...b);g.lineTo(...a);g.stroke();dot(a[0],a[1],2.5,'#eee')}}
+ if(f.t==='fire'){const[x,y]=hexXY(f.x,f.y);g.globalCompositeOperation='lighter';for(let i=0;i<46;i++){const r=rng(i*77+3),q=(p*1.6+r())%1,dx=(r()-.5)*s*1.7,sz=s*.34*(1-q)*(.5+r());dot(x+dx*(1-q*.5),y+s*.5-q*s*1.8,sz,`rgba(255,${Math.round(220-q*190)},30,${(1-q)*(p>.8?(1-p)*5:1)*.7})`)}}
+ if(f.t==='confuse'){const[x,y]=hexXY(f.x,f.y);g.font=`${s*.6}px sans-serif`;g.fillStyle='#d9a8ff';for(let i=0;i<4;i++){const a=p*9+i*Math.PI/2;g.fillText('✦',x+Math.cos(a)*s*.8,y-s*.4+Math.sin(a)*s*.3)}}
+ if(f.t==='cheer'){const[x,y]=hexXY(f.x,f.y);g.globalAlpha=1-p;g.strokeStyle='#ffe27a';g.lineWidth=5;for(const k of[0,.25,.5]){g.beginPath();g.arc(x,y,s*(.3+(p+k)*2),0,7);g.stroke()}g.font=`bold ${s}px serif`;g.fillStyle='#ffe27a';g.fillText('鼓',x,y-s*p)}
+ if(f.t==='fail'){const[x,y]=hexXY(f.x,f.y);g.globalAlpha=1-p*p;g.font=`bold ${s*.65}px serif`;g.lineWidth=4;g.strokeStyle='#000';g.strokeText('실패!',x,y-s*p);g.fillStyle='#ddd';g.fillText('실패!',x,y-s*p)}
+ g.restore();
+}
+// 연출 재생: 쌓인 이벤트를 차례로 보여준 뒤 done 호출
+function play(done){
+ const bs=BS,list=bs.st.fx.splice(0);if(!list.length){drawBattle();return done()}
+ bs.busy=true;let i=0;
+ const DUR={move:260,clash:330,arrow:480,dmg:520,fire:800,confuse:600,cheer:600,fail:450};
+ const next=()=>{if(BS!==bs||bs.over)return;if(i>=list.length){bs.anim=null;bs.busy=false;drawBattle();return done()}
+  const f=list[i];if(f.t==='duel'){i++;return duelScene(f,next)}
+  Sound.play({move:'march',clash:'clash',arrow:'arrow',dmg:f.dead?'rout':null,fire:'fire',confuse:'magic',cheer:'drum',fail:'fail'}[f.t]);
+  const t0=performance.now(),dur=DUR[f.t]*(bs.auto?.5:1);
+  const tick=now=>{if(BS!==bs||bs.over)return;const p=clamp((now-t0)/dur,0,1);bs.anim={list,i,p};drawBattle();if(p<1)requestAnimationFrame(tick);else{i++;next()}};
+  requestAnimationFrame(tick)};
+ next();
+}
+function duelScene(f,done){
+ const bs=BS,el=document.createElement('div');el.id='duel';
+ const side=(n,k)=>`<div class="du ${k}">${img(n)}<b>${n}</b><div class="hp"><i></i></div></div>`;
+ el.innerHTML=`<h2>일 기 토</h2><div class="vs">${side(f.a,'l')}<span>⚔</span>${side(f.d,'r')}</div><p></p>`;document.body.appendChild(el);Sound.play('gong');
+ const bars=el.querySelectorAll('.hp i'),vs=el.querySelector('.vs');let k=0,ended=false;
+ const end=()=>{if(ended)return;ended=true;el.remove();if(BS===bs)done()};
+ const step=()=>{if(ended)return;if(BS!==bs)return end();
+  if(k<f.rounds.length){const[a,d]=f.rounds[k++];bars[0].style.width=a+'%';bars[1].style.width=d+'%';vs.classList.remove('hit');void vs.offsetWidth;vs.classList.add('hit');Sound.play('clash');el.querySelector('p').textContent=`${k}합!`;setTimeout(step,bs.auto?120:Math.max(130,1600/f.rounds.length))}
+  else{el.querySelector('p').textContent=f.win?`${f.win}의 승리!`:'승부를 가리지 못했다';if(f.win){el.querySelector(f.win===f.a?'.r':'.l').classList.add('lose');Sound.play('win')}setTimeout(end,bs.auto?500:1300)}};
+ el.onclick=end;setTimeout(step,600);
 }
 function sidePanel(){
- const{st,sel,side,b}=BS,my=st.turn===side&&!st.win&&!BS.auto;
+ const{st,sel,side,b}=BS,my=st.turn===side&&!st.win&&!BS.auto&&!BS.running&&!BS.busy;
  let h=`<h2>${b.to} 공방전</h2>${st.day}/${Battle.DAYS}일 · ${st.weather} · ${side==='att'?'공격':'수비'}<br>공 ${b.atk} ${fmt(Battle.alive(st,'att').reduce((s,u)=>s+u.troops,0))}<br>수 ${b.def||'수비대'} ${fmt(Battle.alive(st,'def').reduce((s,u)=>s+u.troops,0))}`;
  if(sel&&sel.troops>0){h+=`<h3>${Battle.nm(sel)} <small>${Battle.TYPE[sel.type].n}</small></h3>병 ${fmt(sel.troops)} · 사기 ${sel.morale}`;
   if(my&&sel.side===side&&!sel.done){const foe=u=>Battle.alive(st).some(e=>e.side!==side&&Battle.dist(u,e)<=Battle.PLOTS[u.m].rg);
    h+=`<div class="cmds">${['fire','confuse','cheer','duel'].map(m=>`<button data-a="m:${m}" ${m!=='cheer'&&(!sel.off||!foe({x:sel.x,y:sel.y,m}))?'disabled':''}>${BS.mode===m?'▶':''}${Battle.PLOTS[m].n}</button>`).join('')}<button class="sub" data-a="wait">대기</button></div>`}}
  h+=`<div class="cmds"><button data-a="end" ${my?'':'disabled'}>턴 종료</button><button class="sub" data-a="auto">${BS.auto?'자동 중지':'자동 전투'}</button><button class="sub" data-a="skip">결과 보기</button>${side==='att'?'<button class="sub" data-a="retreat">퇴각</button>':''}</div><div id="blog">${st.msgs.slice(-9).reverse().join('<br>')||'아군 부대를 눌러 이동한 뒤, 적을 눌러 공격하십시오. ★ 본성을 점령하면 승리합니다.'}</div>`;
  $('#bside').innerHTML=h;
- bind($('#bside'),{m:m=>{if(m==='cheer'){Battle.plot(st,BS.sel,null,'cheer');BS.mode=null}else BS.mode=BS.mode===m?null:m;after()},wait:()=>{BS.sel.done=true;BS.sel=null;BS.mode=null;after()},end:()=>{Battle.endSide(st);BS.sel=null;BS.mode=null;enemyPhase()},auto:()=>{BS.auto=!BS.auto;BS.sel=null;BS.auto?autoStep():drawBattle()},skip:()=>{let n=0;while(!st.win&&n++<60)Battle.runAI(st);if(!st.win)st.win='def';finish()},retreat:()=>confirmBox('퇴각하시겠습니까?',()=>{st.win='def';finish()})});
+ const busy=()=>BS.busy||BS.running;
+ bind($('#bside'),{m:m=>{if(busy())return;if(m==='cheer'){Battle.plot(st,BS.sel,null,'cheer');BS.mode=null}else BS.mode=BS.mode===m?null:m;after()},wait:()=>{if(busy())return;BS.sel.done=true;BS.sel=null;BS.mode=null;after()},end:()=>{if(busy())return;Battle.endSide(st);BS.sel=null;BS.mode=null;enemyPhase()},auto:()=>{BS.auto=!BS.auto;BS.sel=null;BS.auto?autoStep():drawBattle()},skip:()=>{clearTimeout(BS.timer);BS.anim=null;document.querySelector('#duel')?.remove();let n=0;while(!st.win&&n++<60)Battle.runAI(st);if(!st.win)st.win='def';finish()},retreat:()=>confirmBox('퇴각하시겠습니까?',()=>{st.win='def';finish()})});
 }
-function after(){if(BS.st.win)return finish();if(BS.sel&&(BS.sel.done||BS.sel.troops<=0))BS.sel=null;drawBattle()}
+function after(){play(()=>{if(BS.st.win)return finish();if(BS.sel&&(BS.sel.done||BS.sel.troops<=0))BS.sel=null;drawBattle()})}
 function enemyPhase(){
- const bs=BS,st=bs.st,q=Battle.alive(st,st.turn);drawBattle();
- const step=()=>{if(BS!==bs)return;if(st.win)return finish();const u=q.shift();if(!u){Battle.endSide(st);if(st.win)return finish();return bs.auto?autoStep():drawBattle()}Battle.aiUnit(st,u);drawBattle();bs.timer=setTimeout(step,250)};
+ const bs=BS,st=bs.st,q=Battle.alive(st,st.turn);bs.running=true;bs.sel=null;bs.mode=null;drawBattle();
+ const step=()=>{if(BS!==bs||bs.over)return;if(st.win)return finish();const u=q.shift();
+  if(!u){Battle.endSide(st);bs.running=false;if(st.win)return finish();if(bs.auto||st.turn!==bs.side)return enemyPhase();return drawBattle()}
+  Battle.aiUnit(st,u);play(()=>{bs.timer=setTimeout(step,bs.auto?60:160)})};
  bs.timer=setTimeout(step,300);
 }
-function autoStep(){clearTimeout(BS.timer);if(BS.st.turn!==BS.side)return;enemyPhase()}
+function autoStep(){if(BS.running||BS.busy||BS.st.turn!==BS.side)return drawBattle();enemyPhase()}
 function fieldTap(e){
- if(!BS||BS.auto)return;const{st,side}=BS;if(st.turn!==side||st.win)return;
+ if(!BS||BS.auto||BS.busy||BS.running)return;const{st,side}=BS;if(st.turn!==side||st.win)return;
  let best=null,bd=HS();for(let y=0;y<Battle.H;y++)for(let x=0;x<Battle.W;x++){const[px,py]=hexXY(x,y),d=Math.hypot(px-e.offsetX,py-e.offsetY);if(d<bd){bd=d;best=[x,y]}}
  if(!best)return;const u=Battle.at(st,...best),sel=BS.sel;
  if(sel&&sel.side===side&&!sel.done){
@@ -219,8 +268,9 @@ function fieldTap(e){
  BS.sel=u||null;BS.mode=null;drawBattle();
 }
 function finish(){
- const bs=BS;if(!bs||bs.over)return;bs.over=true;clearTimeout(bs.timer);const{st,b,side}=bs;
+ const bs=BS;if(!bs||bs.over)return;bs.over=true;bs.anim=null;document.querySelector('#duel')?.remove();clearTimeout(bs.timer);const{st,b,side}=bs;
  const res=Battle.result(st),captives=applyBattle(b,res),won=res.win===side;
+ Sound.play(won?'win':'lose');
  show('main');refresh();
  const done=()=>{BS=null;refresh();bs.after()};
  alertBox(won?'🎉 승리!':'패배…',`${res.win==='att'?`${b.atk}군이 ${b.to}을(를) 점령했습니다.`:`${b.def||'수비군'}이(가) ${b.to}을(를) 지켜냈습니다.`}<br>${st.msgs.slice(-3).join('<br>')}`,S.fac[S.player]&&S.fac[S.player].ruler,()=>{

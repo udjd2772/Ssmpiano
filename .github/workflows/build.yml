@@ -14,6 +14,11 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.10.2' }
+      # 같은 테스트 서명 키를 계속 써야 앱을 지우지 않고 업데이트할 수 있다
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
       - run: gradle assembleDebug --no-daemon
       - run: |
           cp app/build/outputs/apk/debug/app-debug.apk samguk-chunha.apk
@@ -25,4 +30,4 @@ jobs:
             samguk-chunha.apk
             SHA256SUMS.txt
       - env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "v1.0.${{ github.run_number }}" samguk-chunha.apk SHA256SUMS.txt --title "삼국 천하 v1.0.${{ github.run_number }}" --notes "Android APK (debug 서명)"
+        run: gh release create "v1.1.${{ github.run_number }}" samguk-chunha.apk SHA256SUMS.txt --title "삼국 천하 v1.1.${{ github.run_number }}" --notes "Android APK (debug 서명)"
